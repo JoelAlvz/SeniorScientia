@@ -23,6 +23,9 @@ $router->post('/cursos/store', 'CursoController@store');
 $router->post('/perfil/vincular', 'PerfilController@vincularTutor');
 $router->get('/cursos/leccion/1', 'CursoController@leccion1');
 
+$router->get('/practica/mis-secuencias', 'PracticaController@misSecuencias');
+$router->post('/practica/actualizar-visibilidad', 'PracticaController@actualizarVisibilidad');
+
 $router->get('/practica', 'PracticaController@index');
 $router->get('/practica/nuevo', 'PracticaController@create');
 $router->post('/practica/store', 'PracticaController@store');

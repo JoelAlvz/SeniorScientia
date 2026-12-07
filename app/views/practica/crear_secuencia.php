@@ -20,13 +20,26 @@
 
             <div class="columnas-seleccion-secuencia">
                 <div class="campo-grupo">
-                    <label class="label-bold">¿Para quién es?</label>
-                    <select name="id_alumno" class="select-secuencia">
-                        <option value="">🌍 Todos los alumnos (Pública)</option>
-                        <?php foreach($misAlumnos as $al): ?>
-                            <option value="<?= $al['id_usuario'] ?>">👤 Solo para: <?= htmlspecialchars($al['nombre']) ?></option>
-                        <?php endforeach; ?>
+                    <label class="label-bold">Visibilidad y asignación:</label>
+
+                    <select name="modo_asignacion" id="modo_asignacion" class="select-secuencia" onchange="actualizarSelectorAlumnos()">
+                        <option value="seleccion">👥 Elegir alumnos concretos (uno o varios)</option>
+                        <option value="global">🌍 Global (todos mis alumnos)</option>
+                        <option value="ninguno">📥 Dejar sin asignar (guardar para después)</option>
                     </select>
+
+                    <div id="bloque-alumnos-checkbox" style="margin-top: 10px; max-height: 160px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #fff;">
+                        <?php if (!empty($misAlumnos)): ?>
+                            <?php foreach ($misAlumnos as $al): ?>
+                                <label style="display:flex; align-items:center; gap:8px; padding:5px 4px; cursor:pointer;">
+                                    <input type="checkbox" name="alumnos_ids[]" value="<?= (int)$al['id_usuario'] ?>" class="chk-alumno-asignacion">
+                                    <span><?= htmlspecialchars($al['nombre']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <small style="color:#64748b;">No tienes alumnos vinculados todavía.</small>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <div class="campo-grupo">
                     <label class="label-bold">Área de competencia:</label>

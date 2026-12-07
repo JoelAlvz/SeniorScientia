@@ -193,7 +193,9 @@ body.alto-contraste.cursor-especial-activo .cursor-click-effect {
 
 body.cursor-especial-activo a:hover, 
 body.cursor-especial-activo button:hover,
-body.cursor-especial-activo input[type="submit"]:hover {
+body.cursor-especial-activo input[type="submit"]:hover,
+body.cursor-especial-activo .btn-historial-trigger:hover,
+body.cursor-especial-activo .desplegable-tareas-historial:hover {
     outline: 4px dashed #ff5722 !important; 
     outline-offset: 4px;
     transform: scale(1.03); 

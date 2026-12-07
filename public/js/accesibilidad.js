@@ -56,7 +56,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const target = e.target;
-        if (target.tagName === 'A' || target.tagName === 'BUTTON' || target.closest('a') || target.closest('button') || target.type === 'submit') {
+        if (
+            target.tagName === 'A' || 
+            target.tagName === 'BUTTON' || 
+            target.type === 'submit' || 
+            target.closest('a') || 
+            target.closest('button') || 
+            target.closest('.btn-historial-trigger') || 
+            target.closest('.desplegable-tareas-historial')
+        ) {
             circle.classList.add('on-link');
         } else {
             circle.classList.remove('on-link');

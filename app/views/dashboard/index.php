@@ -102,9 +102,7 @@
                     <a href="<?= base_url('practica') ?>" class="btn-grande-premium-pro">PRACTICAR AHORA</a>
                 </div>
             </div>
-
-<!-- 3. CONTENEDOR UNIFICADO: TAREAS (IZQ) Y BOTÓN DE MEDALLAS POPUP (DER) -->
-<!-- 3. CONTENEDOR UNIFICADO: TAREAS Y MEDALLAS -->
+            <!-- 3. CONTENEDOR UNIFICADO: TAREAS Y MEDALLAS -->
             <div class="tareas-medallero-contenedor">
                 
                 <!-- CABECERA: Título a la izquierda y Botón de Medallas a la derecha al mismo nivel -->
@@ -113,82 +111,65 @@
                         📋 Tareas de mi Tutor
                     </h3>
                     
-                    <div onclick="abrirModalMedallas()" >
-                       <a class="btn-medallas-popup-trigger"> 🏅 Mis Medallas de Oro (Pulsar para ver)</a>
+                    <div onclick="abrirModalMedallas()">
+                    <a class="btn-medallas-popup-trigger"> 🏅 Mis Medallas de Oro (Pulsar para ver)</a>
                     </div>
                 </div>
 
                 <!-- CONTENIDO DE TAREAS (Ocupando el 100% del ancho) -->
                 <div class="columna-tareas-seccion">
-                    <?php if ($vinculacion): ?>
-                        <?php 
-                        $rutas = [];
-                        $stmt = $db->prepare('
-                            SELECT s.* FROM secuencias_aprendizaje s 
-                            WHERE s.tutor_id = ? 
-                              AND (s.id_alumno IS NULL OR s.id_alumno = ?)
-                            ORDER BY s.fecha_creacion DESC
-                        ');
-                        $stmt->execute([$vinculacion['tutor_id'], $id_alumno_sesion]);
-                        $rutas = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                        ?>
+            <?php if ($vinculacion): ?>
+                <?php 
+                $rutas = [];
+                $stmt = $db->prepare('
+                    SELECT s.* 
+                    FROM secuencias_aprendizaje s 
+                    WHERE s.tutor_id = ? 
+                    AND (
+                        s.es_global = 1
+                        OR EXISTS (
+                            SELECT 1
+                            FROM secuencia_alumnos sa
+                            WHERE sa.id_secuencia = s.id_secuencia
+                                AND sa.id_alumno = ?
+                        )
+                    )
+                    ORDER BY s.fecha_creacion DESC
+                ');
+                $stmt->execute([$vinculacion['tutor_id'], $id_alumno_sesion]);
+                $rutas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                ?>
 
-                        <?php if ($rutas): ?>
-                            <?php 
-                            $ultima_tarea = $rutas[0];
-                            $otras_tareas = array_slice($rutas, 1);
-                            ?>
+                <?php if ($rutas): ?>
+                    <?php 
+                    $ultima_tarea = $rutas[0];
+                    $otras_tareas = array_slice($rutas, 1);
+                    ?>
 
-                            <div class="tareas-grid">
-                                <div class="tarea-item-card tarea-reciente-card" style="border-left-color: var(--color-exito); margin-bottom: 0; width: 100%;">
-                                    <div>
-                                        <?php if ($ultima_tarea['id_alumno'] !== null): ?>
-                                            <span class="badge-tarea-exclusiva">⭐ SOLO PARA TI</span>
-                                        <?php else: ?>
-                                            <span class="badge-tarea-nueva" style="background: var(--color-exito);">NUEVA TAREA</span>
-                                        <?php endif; ?>
+                    <div class="tareas-grid">
+                        <div class="tarea-item-card tarea-reciente-card" style="border-left-color: var(--color-exito); margin-bottom: 0; width: 100%;">
+                            <div>
+                                <?php if ((int)($ultima_tarea['es_global'] ?? 0) === 1): ?>
+                                    <span class="badge-tarea-nueva" style="background: var(--color-exito);">TAREA GLOBAL</span>
+                                <?php else: ?>
+                                    <span class="badge-tarea-exclusiva">⭐ ASIGNADA PARA TI</span>
+                                <?php endif; ?>
 
-                                        <h4 class="titulo-tarea-destacada"><?= htmlspecialchars($ultima_tarea['titulo']) ?></h4>
-                                        <small class="info-tarea-destacada">Área: <strong><?= strtoupper($ultima_tarea['categoria']) ?></strong> | Asignada el: <?= date('d/m/Y', strtotime($ultima_tarea['fecha_creacion'])) ?></small>
-                                    </div>
-                                    
-                                    <a href="<?= base_url('practica/ver-secuencia/' . $ultima_tarea['id_secuencia']) ?>" class="btn-empezar-leccion" style="background: var(--color-exito);">
-                                        EMPEZAR LECCIÓN
-                                    </a>
-                                </div>
+                                <h4 class="titulo-tarea-destacada"><?= htmlspecialchars($ultima_tarea['titulo']) ?></h4>
+                                <small class="info-tarea-destacada">Área: <strong><?= strtoupper($ultima_tarea['categoria']) ?></strong> | Asignada el: <?= date('d/m/Y', strtotime($ultima_tarea['fecha_creacion'])) ?></small>
                             </div>
+                            
+                            <a href="<?= base_url('practica/ver-secuencia/' . $ultima_tarea['id_secuencia']) ?>" class="btn-empezar-leccion">
+                                EMPEZAR LECCIÓN
+                            </a>
+                        </div>
+                    </div>
 
                             <?php if (!empty($otras_tareas)): ?>
                                 <div class="desplegable-tareas-historial btn-historial-trigger" onclick="abrirModalTareas()" style="margin-top: 15px;">
-                                    <div class="summary-tareas">📁 Ver otras tareas anteriores (<?= count($otras_tareas) ?>)</div>
+                                    <a class="summary-tareas">📁 Ver otras tareas anteriores (<?= count($otras_tareas) ?>)</a>
                                 </div>
                             <?php endif; ?>
-
-                            <!-- Modal de tareas anteriores -->
-                            <div id="modal-tareas-anteriores" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
-                                <div class="modal-personalizado-contenido">
-                                    <h3 class="modal-titulo-historial">Tareas Anteriores</h3>
-                                    <div class="cuerpo-tareas-historial">
-                                        <?php foreach ($otras_tareas as $ruta): ?>
-                                            <div class="tarea-item-card item-historial-card">
-                                                <div>
-                                                    <?php if ($ruta['id_alumno'] !== null): ?>
-                                                        <span class="badge-tarea-privada">⭐ PRIVADA</span>
-                                                    <?php endif; ?>
-                                                    <h4 class="titulo-tarea-historial"><?= htmlspecialchars($ruta['titulo']) ?></h4>
-                                                    <small class="fecha-tarea-historial">Creado el: <?= date('d/m/Y', strtotime($ruta['fecha_creacion'])) ?></small>
-                                                </div>
-                                                <a href="<?= base_url('practica/ver-secuencia/' . $ruta['id_secuencia']) ?>" class="btn-empezar-leccion btn-empezar-historial">
-                                                    EMPEZAR LECCIÓN
-                                                </a>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                    <div class="modal-footer-acciones">
-                                        <button type="button" onclick="cerrarModalTareas()" class="btn-cerrar-modal-tareas">Cerrar</button>
-                                    </div>
-                                </div>
-                            </div>
 
                         <?php else: ?>
                             <div class="tareas-completadas-alerta" style="margin-bottom: 0;">
@@ -199,20 +180,46 @@
 
                     <?php else: ?>
                         <!-- Formulario de vinculación si no tiene tutor -->
-                        <div class="vinculacion-box" ><p>¿Tienes un tutor?</p>
+                        <div class="vinculacion-box"><p>¿Tienes un tutor?</p>
                             <p style="font-size: 0.95rem; margin-bottom: 12px; color: var(--texto-secundario);">Conéctate con el código de tu tutor:</p>
                             
-                            <form action="<?= base_url('perfil/vincular') ?>" method="POST" class="form-vinculacion" >
+                            <form action="<?= base_url('perfil/vincular') ?>" method="POST" class="form-vinculacion">
                                 <input type="number" name="codigo_tutor" placeholder="Ejemplo: 12" required class="input-codigo-tutor">
-                                <button type="submit" class="btn-conectar-tutor" style=" padding: 10px; font-size: 0.95rem;">CONECTAR</button>
+                                <button type="submit" class="btn-conectar-tutor" style="padding: 10px; font-size: 0.95rem;">CONECTAR</button>
                             </form>
                         </div>
                     <?php endif; ?>
                 </div>
-
             </div>
 
-            <!-- MODAL POPUP PARA MOSTRAR LAS MEDALLAS -->
+            <!-- 1. Modal de tareas anteriores -->
+            <div id="modal-tareas-anteriores" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
+                <div class="modal-personalizado-contenido">
+                    <h3 class="modal-titulo-historial">Tareas Anteriores</h3>
+                    <div class="cuerpo-tareas-historial">
+                        <?php if (!empty($otras_tareas)): ?>
+                            <?php foreach ($otras_tareas as $ruta): ?>
+                                <div class="tarea-item-card item-historial-card">
+                                    <div>
+                                        <?php if ($ruta['id_alumno'] !== null): ?>
+                                            <span class="badge-tarea-privada">⭐ PRIVADA</span>
+                                        <?php endif; ?>
+                                        <h4 class="titulo-tarea-historial"><?= htmlspecialchars($ruta['titulo']) ?></h4>
+                                        <small class="fecha-tarea-historial">Creado el: <?= date('d/m/Y', strtotime($ruta['fecha_creacion'])) ?></small>
+                                    </div>
+                                    <a href="<?= base_url('practica/ver-secuencia/' . $ruta['id_secuencia']) ?>" class="btn-empezar-leccion btn-empezar-historial">
+                                        EMPEZAR LECCIÓN
+                                    </a>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                    <div class="modal-footer-acciones">
+                        <button type="button" onclick="cerrarModalTareas()" class="btn-cerrar-modal-tareas">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="modal-medallas-popup" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
                 <div class="modal-personalizado-contenido">
                     <h3 class="modal-titulo-historial" style="color: var(--color-oro-oscuro); display: flex; align-items: center; gap: 10px;">
@@ -254,52 +261,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- MODAL POPUP PARA MOSTRAR LAS MEDALLAS -->
-            <div id="modal-medallas-popup" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
-                <div class="modal-personalizado-contenido">
-                    <h3 class="modal-titulo-historial" style="color: var(--color-oro-oscuro); display: flex; align-items: center; gap: 10px;">
-                        🥇 Mis Medallas de Oro Conseguidas
-                    </h3>
-                    
-                    <div class="cuerpo-tareas-historial">
-                        <?php 
-                        $stmtMedallas = $db->prepare("
-                            SELECT s.titulo 
-                            FROM logros_alumnos l 
-                            JOIN secuencias_aprendizaje s ON l.id_actividad = s.id_secuencia 
-                            WHERE l.id_usuario = ?
-                        ");
-                        $stmtMedallas->execute([$_SESSION['user_id']]);
-                        $medallas = $stmtMedallas->fetchAll(PDO::FETCH_ASSOC);
-                        ?>
-
-                        <?php if ($medallas): ?>
-                            <div style="display: flex; flex-direction: column; gap: 12px;">
-                                <?php foreach ($medallas as $m): ?>
-                                    <div class="tarea-item-card item-historial-card" style="border-left: 5px solid var(--color-oro); margin-bottom: 0;">
-                                        <div style="display: flex; align-items: center; gap: 15px;">
-                                            <span style="font-size: 2.2rem; background: var(--color-oro-fondo); padding: 8px; border-radius: 50%; border: 2px solid var(--color-oro);">🥇</span>
-                                            <h4 style="margin: 0; color: var(--texto-principal); font-size: 1.1rem;"><?= htmlspecialchars($m['titulo']) ?></h4>
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <div style="text-align: center; padding: 30px;">
-                                <p style="color: var(--texto-secundario); font-style: italic; font-size: 1.1rem; margin: 0;">¡Todavía no tienes medallas! Completa lecciones de práctica o tareas de tu tutor para ganar la tuya.</p>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="modal-footer-acciones">
-                        <button type="button" onclick="cerrarModalMedallas()" class="btn-cerrar-modal-tareas">Cerrar</button>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
         <!-- Botón flotante y Ventana de Accesibilidad -->
         <button id="btn-accesibilidad" class="btn-flotante-accesibilidad">👁️</button>
         <div id="menu-accesibilidad" class="panel-flotante-opciones">
@@ -337,6 +298,14 @@
                             <p>Diseña lecciones personalizadas con explicaciones y juegos.</p>
                         </div>
                         <a href="<?= base_url('practica/crear-secuencia') ?>" class="btn-grande-premium">CREAR LECCIÓN POR PASOS</a>
+                    </div>
+
+                    <div class="card alumno">
+                        <div>
+                            <h3>Mis Lecciones</h3>
+                            <p>Revisa tus lecciones creadas y cambia quién puede verlas.</p>
+                        </div>
+                        <a href="<?= base_url('practica/mis-secuencias') ?>" class="btn-grande-premium">VER MIS SECUENCIAS</a>
                     </div>
                 </div>
             </div>

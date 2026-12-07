@@ -80,6 +80,25 @@ function agregarPaso(tipo) {
     contenedor.appendChild(divPaso);
 }
 
+function actualizarSelectorAlumnos() {
+    const modo = document.getElementById('modo_asignacion');
+    const bloque = document.getElementById('bloque-alumnos-checkbox');
+    if (!modo || !bloque) return;
+
+    if (modo.value === 'seleccion') {
+        bloque.style.display = 'block';
+    } else {
+        bloque.style.display = 'none';
+        document.querySelectorAll('.chk-alumno-asignacion').forEach(chk => {
+            chk.checked = false;
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    actualizarSelectorAlumnos();
+});
+
 function eliminarPaso(id) {
     const elemento = document.getElementById(`paso_bloque_${id}`);
     if (elemento) elemento.remove();
