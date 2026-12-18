@@ -22,7 +22,7 @@
    NIVEL 1: TEXTO GRANDE (A+)
    ========================================================================== */
 body.texto-grande p, 
-body.texto-grande span, 
+body.texto-grande span:not(.letra-frase):not(.icon-visual):not(.icon-label), 
 body.texto-grande li, 
 body.texto-grande td,
 body.texto-grande small { 
@@ -43,7 +43,7 @@ body.texto-grande input {
    NIVEL 2: TEXTO GIGANTE (A++) - Pensado para problemas visuales severos
    ========================================================================== */
 body.texto-gigante p, 
-body.texto-gigante span, 
+body.texto-gigante span:not(.letra-frase):not(.icon-visual):not(.icon-label), 
 body.texto-gigante li, 
 body.texto-gigante td,
 body.texto-gigante small { 

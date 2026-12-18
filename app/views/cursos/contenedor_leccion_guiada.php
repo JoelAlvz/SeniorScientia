@@ -39,7 +39,6 @@
 
         <div id="panel-practica" class="panel-practica-wrapper" style="display: none;">
          
-            
             <?php if ((int)$secuencia['id_secuencia'] === 1): ?>
                 <iframe src="<?= base_url('practica/raton?meta=0&origen=clases&actividad=' . $secuencia['id_secuencia']) ?>" class="iframe-juego-adaptado"></iframe>
             <?php elseif ((int)$secuencia['id_secuencia'] === 2): ?>
@@ -54,6 +53,8 @@
                 <iframe src="<?= base_url('practica/juego_rueda?meta=3&origen=clases&actividad=' . $secuencia['id_secuencia']) ?>" class="iframe-juego-adaptado"></iframe>
             <?php elseif ((int)$secuencia['id_secuencia'] === 5): ?>
                 <iframe src="<?= base_url('practica/teclado?meta=10&tipo=puntos&origen=clases&id_juego=2&actividad=' . $secuencia['id_secuencia']) ?>" class="iframe-juego-adaptado recortado"></iframe>
+            <?php elseif ((int)$secuencia['id_secuencia'] === 10): ?>
+                <iframe src="<?= base_url('practica/tildes?meta=3&tipo=frases&origen=clases&id_juego=10&actividad=' . $secuencia['id_secuencia']) ?>" class="iframe-juego-adaptado recortado"></iframe>
             <?php else: ?>
                 <iframe src="<?= base_url('practica/frases?meta=3&tipo=frases&origen=clases&id_juego=6&actividad=' . $secuencia['id_secuencia']) ?>" class="iframe-juego-adaptado recortado"></iframe>
             <?php endif; ?>

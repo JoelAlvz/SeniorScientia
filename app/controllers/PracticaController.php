@@ -558,4 +558,12 @@ public function juego_rueda() {
     }
     $this->view('practica/juego_rueda');
 }
+public function tildes() {
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    if (!isset($_SESSION['user_id'])) {
+        header('Location: ' . base_url('login'));
+        exit;
+    }
+    $this->view('practica/juego_teclado_tildes');
+}
 }

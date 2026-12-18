@@ -7,7 +7,6 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-family: sans-serif;
 }
 
 .zona-juegos-title-container {
@@ -22,25 +21,6 @@
 .zona-juegos-title-container p {
     color: #64748b;
     margin: 0;
-}
-
-.btn-volver-dashboard {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #007bff;
-    color: white;
-    padding: 12px 24px;
-    font-size: 1.1rem;
-    font-weight: bold;
-    text-decoration: none;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    transition: background 0.2s;
-}
-
-.btn-volver-dashboard:hover {
-    background: #0056b3;
 }
 
 .contenedor-practicas {

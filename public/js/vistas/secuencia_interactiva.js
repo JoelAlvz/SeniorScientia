@@ -21,11 +21,8 @@ function activarBotonMetaLograda() {
 
     const botonAvanzar = document.getElementById("btn-avanzar-secuencia");
     if (botonAvanzar) {
-        botonAvanzar.style.background = "#16a34a"; 
-        botonAvanzar.style.color = "#ffffff";
-        botonAvanzar.style.cursor = "pointer";
-        botonAvanzar.style.opacity = "1";
-        botonAvanzar.style.boxShadow = "0 6px 15px rgba(22, 163, 74, 0.3)";
+        botonAvanzar.classList.remove("bloqueado");
+        botonAvanzar.classList.add("desbloqueado");
         
         const textoMeta = botonAvanzar.getAttribute('data-texto-meta');
         if (textoMeta) {

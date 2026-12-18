@@ -128,34 +128,74 @@ document.addEventListener('DOMContentLoaded', () => {
     let dragStartX, dragStartY;
     let initialPositions = new Map();
 
+    function obtenerTamanoIconoActual() {
+        const esGigante = document.body.classList.contains('texto-gigante');
+        const esGrande = document.body.classList.contains('texto-grande');
+
+        if (esGigante) {
+            return { ancho: 105, alto: 112 };
+        }
+        if (esGrande) {
+            return { ancho: 92, alto: 100 };
+        }
+        return { ancho: 75, alto: 85 };
+    }
+
+    function reajustarIconosEscenario() {
+        if (!escenario) return;
+        const maxW = escenario.clientWidth;
+        const maxH = escenario.clientHeight;
+        const margen = 12;
+
+        escenario.querySelectorAll('.objeto-recolectable').forEach(icon => {
+            const w = icon.offsetWidth || 75;
+            const h = icon.offsetHeight || 85;
+            const actualX = parseFloat(icon.style.left) || margen;
+            const actualY = parseFloat(icon.style.top) || margen;
+
+            const clampedX = Math.min(Math.max(actualX, margen), Math.max(margen, maxW - w - margen));
+            const clampedY = Math.min(Math.max(actualY, margen), Math.max(margen, maxH - h - margen));
+
+            icon.style.left = `${clampedX}px`;
+            icon.style.top = `${clampedY}px`;
+        });
+    }
+
     function generarEscritorio() {
-        const escenario = document.getElementById('escenario');
+        const escenarioActual = document.getElementById('escenario');
         selectionBox = document.getElementById('selection-box');
+        if (!escenarioActual) return;
 
         // Limpiar solo los iconos
-        escenario.querySelectorAll('.objeto-recolectable').forEach(el => el.remove());
+        escenarioActual.querySelectorAll('.objeto-recolectable').forEach(el => el.remove());
 
         seleccionados.clear();
         initialPositions.clear();
 
-        const anchoEscenario = escenario.offsetWidth > 50 ? escenario.offsetWidth : window.innerWidth;
-        const altoEscenario = escenario.offsetHeight > 50 ? escenario.offsetHeight : window.innerHeight;
+        const anchoEscenario = escenarioActual.clientWidth > 50 ? escenarioActual.clientWidth : window.innerWidth;
+        const altoEscenario = escenarioActual.clientHeight > 50 ? escenarioActual.clientHeight : window.innerHeight;
 
         const cantidadIconos = 6;
-        const anchoIcono = 70;
-        const altoIcono = 80;
+        const { ancho: anchoIcono, alto: altoIcono } = obtenerTamanoIconoActual();
 
-        const margenSeguridadX = 20;
-        const margenSeguridadY = 20;
+        const margenSeguridadX = 16;
+        const margenSeguridadY = 16;
 
         const anchoMaximoUtil = anchoEscenario - anchoIcono - (margenSeguridadX * 2);
         const altoMaximoUtil = altoEscenario - altoIcono - (margenSeguridadY * 2);
 
-        const zonaPapelera = {
+        const papeleraRect = papelera ? papelera.getBoundingClientRect() : null;
+        const escenarioRect = escenarioActual.getBoundingClientRect();
+        const zonaPapelera = papeleraRect ? {
+            left: Math.max(0, papeleraRect.left - escenarioRect.left - 8),
+            top: Math.max(0, papeleraRect.top - escenarioRect.top - 8),
+            width: papeleraRect.width + 16,
+            height: papeleraRect.height + 16
+        } : {
             left: 10,
             top: 10,
-            width: 100,
-            height: 110
+            width: 105,
+            height: 115
         };
 
         const iconosGenerados = [];
@@ -171,8 +211,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             do {
                 solapa = false;
-                posX = Math.random() * Math.max(50, anchoMaximoUtil) + margenSeguridadX;
-                posY = Math.random() * Math.max(50, altoMaximoUtil) + margenSeguridadY;
+                posX = Math.random() * Math.max(20, anchoMaximoUtil) + margenSeguridadX;
+                posY = Math.random() * Math.max(20, altoMaximoUtil) + margenSeguridadY;
 
                 const chocaConPapelera = (
                     posX < zonaPapelera.left + zonaPapelera.width &&
@@ -216,15 +256,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 iniciarArrastreGrupo(e, item);
             });
 
-            escenario.appendChild(item);
+            escenarioActual.appendChild(item);
         }
     }
 
-    window.addEventListener('resize', () => {
-        if (document.querySelectorAll('.objeto-recolectable').length > 0) {
-            generarEscritorio();
-        }
+    window.addEventListener('resize', reajustarIconosEscenario);
+
+    // Observa cambios en la clase del body (por ejemplo, al activar texto-grande o texto-gigante)
+    const bodyObserver = new MutationObserver(() => {
+        reajustarIconosEscenario();
     });
+    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     escenario.addEventListener('mousedown', (e) => {
         isSelecting = true;
@@ -293,11 +335,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     let newX = posInicial.x + dx;
                     let newY = posInicial.y + dy;
 
-                    const anchoIcono = 70;
-                    const altoIcono = 80;
+                    const anchoActual = icon.offsetWidth || 75;
+                    const altoActual = icon.offsetHeight || 85;
                     
-                    newX = Math.max(0, Math.min(newX, escenario.offsetWidth - anchoIcono));
-                    newY = Math.max(0, Math.min(newY, escenario.offsetHeight - altoIcono));
+                    newX = Math.max(0, Math.min(newX, escenario.clientWidth - anchoActual));
+                    newY = Math.max(0, Math.min(newY, escenario.clientHeight - altoActual));
 
                     icon.style.left = `${newX}px`;
                     icon.style.top = `${newY}px`;

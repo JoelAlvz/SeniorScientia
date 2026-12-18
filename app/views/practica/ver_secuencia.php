@@ -52,23 +52,18 @@
                     <div class="juego-objetivo-barra">
                         <span class="txt-label">Objetivo:</span>
                         <strong class="txt-meta">
-                            <?php 
-                            // 🌟 Como ahora todo es obligatoriamente por puntos, simplificamos la etiqueta
-                            echo "Conseguir " . (int)$paso['meta_valor'] . " puntos.";
-                            ?>
+                            <?= "Conseguir " . (int)$paso['meta_valor'] . " puntos." ?>
                         </strong>
                     </div>
 
-                    <div id="cartel-meta-exito">
+                    <div id="cartel-meta-exito" style="display: none;">
                         <h4>🎉 ¡Excelente, meta cumplida!</h4>
-                        <p>Pulsa el gran botón verde de abajo para continuar.</p>
+                        <p>Pulsa el botón verde de abajo para continuar.</p>
                     </div>
 
                     <div class="juego-iframe-box">
                         <iframe id="iframe-juego" 
                                 src="<?= base_url($juego['ruta_url']) ?>?meta=<?= $paso['meta_valor'] ?>&tipo=<?= $paso['tipo_meta'] ?>" 
-                                width="100%" 
-                                height="100%"
                                 onload="this.contentWindow.focus();">
                         </iframe>
                     </div>
@@ -77,8 +72,7 @@
 
         </div>
 
-        <div id="secuencia-botonera" style="display: flex; gap: 20px; justify-content: space-between; align-items: center; margin-top: 20px;">
-            
+        <div id="secuencia-botonera">
             <?php 
             if ($pasoNum == 1) {
                 $urlAtras = base_url('dashboard');
@@ -91,28 +85,24 @@
             
             <a id="btn-atras-secuencia" 
                href="<?= $urlAtras ?>" 
-               style="background: #64748b; color: white; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; text-decoration: none; border-radius: 10px; cursor: pointer; transition: background 0.2s; text-align: center; flex: 1;"
-               onmouseover="this.style.background='#475569'" onmouseout="this.style.background='#64748b'">
+               class="btn-secuencia-nav btn-secuencia-atras">
                <?= $textoAtras ?>
             </a>
 
             <?php 
             $esJuego = ($paso['tipo_contenido'] === 'juego');
-            
-            if ($esJuego) {
-                $estiloInicial = 'background: #94a3b8; color: #cbd5e1; cursor: not-allowed; opacity: 0.6; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; text-decoration: none; border-radius: 10px; text-align: center; flex: 2;';
-                $textoInicial = '🔒 DEBES CUMPLIR LA META DEL JUEGO PARA CONTINUAR';
-            } else {
-                $estiloInicial = 'background: #16a34a; color: white; cursor: pointer; opacity: 1; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; text-decoration: none; border-radius: 10px; text-align: center; flex: 2;';
-                $textoInicial = $tieneSiguiente ? 'SIGUIENTE PASO ➔' : '✔️ ¡TERMINAR TODA LA LECCIÓN!';
-            }
-
-            $textoMetaLograda = $tieneSiguiente ? '🎯 ¡META LOGRADA! PASAR AL SIGUIENTE PASO ➔' : '🏆 ¡LECCIÓN TERMINADA! GUARDAR MI MEDALLA';
+            $claseAvanzar = $esJuego ? 'btn-secuencia-nav btn-secuencia-avanzar bloqueado' : 'btn-secuencia-nav btn-secuencia-avanzar';
+            $textoInicial = $esJuego
+                ? '🔒 DEBES CUMPLIR LA META DEL JUEGO PARA CONTINUAR'
+                : ($tieneSiguiente ? 'SIGUIENTE PASO ➔' : '✔️ ¡TERMINAR TODA LA LECCIÓN!');
+            $textoMetaLograda = $tieneSiguiente
+                ? '🎯 ¡META LOGRADA! PASAR AL SIGUIENTE PASO ➔'
+                : '🏆 ¡LECCIÓN TERMINADA! GUARDAR MI MEDALLA';
             ?>
 
             <a id="btn-avanzar-secuencia" 
                href="<?= base_url('practica/ver-secuencia/' . $secuencia['id_secuencia'] . '?paso=' . ($pasoNum + 1)) ?>" 
-               style="<?= $estiloInicial ?>"
+               class="<?= $claseAvanzar ?>"
                data-texto-meta="<?= $textoMetaLograda ?>"
                onclick="return validarClickBloqueado(event);">
                <?= $textoInicial ?>

@@ -8,8 +8,8 @@
         <p>Compite con tus compañeros de clase logrando las mejores puntuaciones.</p>
     </div>
     
-    <a href="<?= base_url('dashboard') ?>" class="btn-volver-dashboard">
-       VOLVER AL PANEL
+    <a href="<?= base_url('dashboard') ?>" class="btn-volver-panel">
+       Volver al Panel
     </a>
 </div>
 

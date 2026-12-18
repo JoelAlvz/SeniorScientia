@@ -24,3 +24,10 @@ body { margin: 0; padding: 0; overflow-x: hidden; width: 100%; }
 .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
 .btn-secundario { background: #cbd5e1; color: #334155; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
 .btn-peligro { background: #dc3545; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+body.texto-grande .letra-frase {
+    font-size: 3.6rem !important;
+}
+
+body.texto-gigante .letra-frase {
+    font-size: 4.2rem !important;
+}

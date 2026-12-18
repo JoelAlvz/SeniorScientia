@@ -20,7 +20,7 @@
             <h3 id="marcador-cofres" class="marcador-base">Puntos: 0</h3>
         </div>
         
-        <div id="tablero-dobleclick" style="width: 100%; height: 430px; position: relative; overflow: hidden; cursor: default;" class="tablero-estilo">
+        <div id="tablero-dobleclick" style="overflow: hidden; cursor: default;" class="tablero-estilo">
             <div id="cofre-objetivo" style="position: absolute; width: 120px; height: 120px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.15s ease;">
                 <img id="img-cofre" src="<?= base_url('img/cofreCerrado.png') ?>" alt="Cofre cerrado" style="width: 100%; height: 100%; object-fit: contain;">
             </div>

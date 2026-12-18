@@ -1,21 +1,21 @@
-function abrirModalTareas() {
-    const modal = document.getElementById('modal-tareas-anteriores');
+function abrirModalMisTareas() {
+    const modal = document.getElementById('modal-mis-tareas');
     if (modal) {
         modal.style.display = 'flex';
     }
 }
 
-function cerrarModalTareas() {
-    const modal = document.getElementById('modal-tareas-anteriores');
+function cerrarModalMisTareas() {
+    const modal = document.getElementById('modal-mis-tareas');
     if (modal) {
         modal.style.display = 'none';
     }
 }
 
 window.addEventListener('click', function(event) {
-    const modal = document.getElementById('modal-tareas-anteriores');
+    const modal = document.getElementById('modal-mis-tareas');
     if (event.target === modal) {
-        cerrarModalTareas();
+        cerrarModalMisTareas();
     }
 });
 
@@ -111,12 +111,33 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
-function abrirModalMedallas() {
-    const modal = document.getElementById('modal-medallas-popup');
-    if (modal) modal.style.display = 'flex';
+function abrirModalTareas() { abrirModalMisTareas(); }
+function cerrarModalTareas() { cerrarModalMisTareas(); }
+function abrirModalMedallas() { abrirModalMisTareas(); }
+function cerrarModalMedallas() { cerrarModalMisTareas(); }
+
+function cerrarNotaAliento(boton, idNota) {
+    const tarjeta = boton.closest('.card-nota-aliento-container');
+    if (!tarjeta) return;
+
+    if (idNota) {
+        localStorage.setItem('nota_aliento_cerrada_' + idNota, '1');
+    }
+
+    tarjeta.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+    tarjeta.style.opacity = '0';
+    tarjeta.style.transform = 'translateY(-6px)';
+
+    setTimeout(() => {
+        tarjeta.style.display = 'none';
+    }, 200);
 }
 
-function cerrarModalMedallas() {
-    const modal = document.getElementById('modal-medallas-popup');
-    if (modal) modal.style.display = 'none';
-}
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.card-nota-aliento-container[id^="nota-aliento-"]').forEach(tarjeta => {
+        const idNota = tarjeta.id.replace('nota-aliento-', '');
+        if (idNota && localStorage.getItem('nota_aliento_cerrada_' + idNota) === '1') {
+            tarjeta.style.display = 'none';
+        }
+    });
+});

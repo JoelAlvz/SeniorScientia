@@ -1,16 +1,42 @@
-
 .contenedor-cursos {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    box-sizing: border-box;
 }
 
-/* Cabecera del Listado */
+.contenedor-cursos *,
+.contenedor-cursos *::before,
+.contenedor-cursos *::after {
+    box-sizing: border-box;
+}
+
+/* Contenedor superior fijo siempre visible */
+.camino-cabecera-fija {
+    flex-shrink: 0;
+    width: 100%;
+    background: #ffffff;
+    border-bottom: 2px solid var(--borde-suave, #e2e8f0);
+    padding: 16px 28px;
+    z-index: 10;
+}
+
+.camino-cabecera-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
+/* Cabecera del Listado: título/descripción a la izquierda, botón a la derecha */
 .header-camino-wrapper {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
     gap: 20px;
     flex-wrap: wrap;
 }
@@ -22,15 +48,14 @@
 }
 
 .descripcion-camino {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     color: var(--texto-secundario);
-    margin-top: 0;
-    margin-bottom: 40px;
+    margin: 6px 0 0;
 }
 
-/* Botón Volver al Panel */
+/* Botón Volver al Panel (conservando tu estilo y efecto 3D) */
 .btn-volver-panel {
-    background: var(--color-secundario, #6c757d); /* Por si no se define sec, fallback gris */
+    background: var(--color-secundario, #6c757d);
     color: white;
     padding: 12px 24px;
     text-decoration: none;
@@ -41,6 +66,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: transform 0.1s ease, filter 0.2s ease;
 }
 
@@ -53,38 +80,64 @@
     box-shadow: 0 2px 0 var(--color-secundario-oscuro, #5a6268);
 }
 
+/* Área donde ocurre el scroll de fases y pasos */
+.camino-scroll-lista {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    padding: 24px 28px 36px;
+}
+
+.camino-contenido-ancho {
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
 /* Bloques de Módulos / Fases */
 .fase-bloque {
-    margin-bottom: 50px;
+    margin-bottom: 36px;
 }
 
 .titulo-fase-modulo {
     background: var(--color-primario);
     color: white;
-    padding: 15px;
+    padding: 12px 18px;
     border-radius: 10px;
     display: inline-block;
-    margin-top: 0;
+    margin: 0 0 18px;
 }
 
+/* Cuadrícula adaptable para aprovechar mejor el ancho */
 .lista-lecciones {
-    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 18px;
+    margin-top: 0;
 }
 
 /* Tarjetas de Lección Común */
 .leccion-card {
     border-radius: 20px;
-    padding: 25px;
+    padding: 22px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20px;
+    gap: 16px;
+    margin-bottom: 0;
+    min-width: 0;
 }
 
 .leccion-card-info-side {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
+    min-width: 0;
+    flex: 1;
+}
+
+.leccion-card-info-side > div:last-child {
+    min-width: 0;
 }
 
 .leccion-card-badge-numero {
@@ -96,11 +149,12 @@
     justify-content: center;
     font-size: 1.5rem;
     font-weight: bold;
+    flex-shrink: 0;
 }
 
 .leccion-card-titulo {
     margin: 0;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
 }
 
 .leccion-card-descripcion {
@@ -135,11 +189,13 @@
 
 /* Botones Empezar / Repetir */
 .btn-accion-leccion {
-    padding: 15px 30px;
+    padding: 14px 26px;
     text-decoration: none;
     border-radius: 12px;
     font-weight: bold;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: transform 0.1s ease, filter 0.2s ease;
 }
 
@@ -195,7 +251,28 @@
     color: var(--texto-secundario);
     font-weight: bold;
     background: var(--borde-suave);
-    padding: 10px 20px;
+    padding: 10px 18px;
     border-radius: 8px;
-    font-size: 1rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .camino-cabecera-fija {
+        padding: 14px 16px;
+    }
+
+    .camino-scroll-lista {
+        padding: 16px 14px 28px;
+    }
+
+    .lista-lecciones {
+        grid-template-columns: 1fr;
+    }
+
+    .leccion-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }

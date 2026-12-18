@@ -32,14 +32,16 @@
 <?php if ($_SESSION['user_tipo'] === 'alumno'): ?>
     <script>
         setInterval(function() {
+            const modalMisTareas = document.getElementById('modal-mis-tareas');
             const modalTareas = document.getElementById('modal-tareas-anteriores');
             const modalMedallas = document.getElementById('modal-medallas-popup');
-            
+
+            const misTareasAbierto = modalMisTareas && window.getComputedStyle(modalMisTareas).display !== 'none';
             const tareasAbierto = modalTareas && window.getComputedStyle(modalTareas).display === 'flex';
             const medallasAbierto = modalMedallas && window.getComputedStyle(modalMedallas).display === 'flex';
 
             // Solo recargamos si el alumno NO tiene ningún modal abierto
-            if (!tareasAbierto && !medallasAbierto) {
+            if (!misTareasAbierto && !tareasAbierto && !medallasAbierto) {
                 window.location.reload();
             }
         }, 20000);
@@ -67,16 +69,25 @@
         <div class="dashboard-alumno-wrapper">
 
             <!-- 1. NOTA DE ALIENTO (Si existe) -->
-            <?php if ($nota_tutor): ?>
-                <div class="card-nota-aliento-container">
-                    <div class="nota-icono">✉️</div>
-                    <div class="nota-contenido">
-                        <h4>Nota de aliento de tu tutor(a) <strong><?= htmlspecialchars($nota_tutor['nombre_tutor']) ?></strong>:</h4>
-                        <p>"<?= htmlspecialchars($nota_tutor['mensaje']) ?>"</p>
-                        <small>Recibido el <?= date('d/m/Y', strtotime($nota_tutor['fecha_envio'])) ?> a las <?= date('H:i', strtotime($nota_tutor['fecha_envio'])) ?></small>
-                    </div>
+        <?php if ($nota_tutor): ?>
+            <?php $idNota = $nota_tutor['id_nota'] ?? $nota_tutor['id'] ?? md5(($nota_tutor['fecha_envio'] ?? '') . ($nota_tutor['mensaje'] ?? '')); ?>
+            <div class="card-nota-aliento-container" id="nota-aliento-<?= htmlspecialchars($idNota) ?>">
+                <button type="button"
+                        class="btn-cerrar-nota"
+                        aria-label="Cerrar nota de aliento"
+                        title="Cerrar nota"
+                        onclick="cerrarNotaAliento(this, '<?= htmlspecialchars($idNota) ?>')">
+                    ✕
+                </button>
+
+                <div class="nota-icono">✉️</div>
+                <div class="nota-contenido">
+                    <h4>Nota de aliento de tu tutor(a) <strong><?= htmlspecialchars($nota_tutor['nombre_tutor']) ?></strong>:</h4>
+                    <p>"<?= htmlspecialchars($nota_tutor['mensaje']) ?>"</p>
+                    <small>Recibido el <?= date('d/m/Y', strtotime($nota_tutor['fecha_envio'])) ?> a las <?= date('H:i', strtotime($nota_tutor['fecha_envio'])) ?></small>
                 </div>
-            <?php endif; ?>
+            </div>
+        <?php endif; ?>
 
             <!-- 2. TARJETAS PRINCIPALES (Mis Clases y Practicar) -->
             <div class="grid-aprendizaje-pro">
@@ -111,9 +122,6 @@
                         📋 Tareas de mi Tutor
                     </h3>
                     
-                    <div onclick="abrirModalMedallas()">
-                    <a class="btn-medallas-popup-trigger"> 🏅 Mis Medallas de Oro (Pulsar para ver)</a>
-                    </div>
                 </div>
 
                 <!-- CONTENIDO DE TAREAS (Ocupando el 100% del ancho) -->
@@ -165,9 +173,9 @@
                         </div>
                     </div>
 
-                            <?php if (!empty($otras_tareas)): ?>
+                           <?php if (!empty($otras_tareas)): ?>
                                 <div class="desplegable-tareas-historial btn-historial-trigger" onclick="abrirModalTareas()" style="margin-top: 15px;">
-                                    <a class="summary-tareas">📁 Ver otras tareas anteriores (<?= count($otras_tareas) ?>)</a>
+                                    <a class="summary-tareas">📁 Ver todas las tareas (<?= count($rutas) ?>)</a>
                                 </div>
                             <?php endif; ?>
 
@@ -192,75 +200,152 @@
                 </div>
             </div>
 
-            <!-- 1. Modal de tareas anteriores -->
-            <div id="modal-tareas-anteriores" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
-                <div class="modal-personalizado-contenido">
-                    <h3 class="modal-titulo-historial">Tareas Anteriores</h3>
-                    <div class="cuerpo-tareas-historial">
-                        <?php if (!empty($otras_tareas)): ?>
-                            <?php foreach ($otras_tareas as $ruta): ?>
-                                <div class="tarea-item-card item-historial-card">
-                                    <div>
-                                        <?php if ($ruta['id_alumno'] !== null): ?>
-                                            <span class="badge-tarea-privada">⭐ PRIVADA</span>
+        <!-- Modal único: Mis Tareas y Progreso -->
+        <div id="modal-mis-tareas" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
+            <div class="modal-personalizado-contenido">
+                <?php
+                $idAlumnoModal = (int)($_SESSION['user_id'] ?? 0);
+
+                $stmtTareasAlumno = $db->prepare("
+                    SELECT DISTINCT
+                        s.id_secuencia,
+                        s.titulo,
+                        s.id_alumno AS id_alumno_asignado,
+                        s.fecha_creacion,
+                        (SELECT COUNT(*) FROM secuencia_pasos sp WHERE sp.id_secuencia = s.id_secuencia) AS total_pasos,
+                        pp.ultimo_paso_completado,
+                        pp.completada AS completada_progreso,
+                        CASE WHEN la.id_actividad IS NOT NULL THEN 1 ELSE 0 END AS tiene_logro
+                    FROM secuencias_aprendizaje s
+                    LEFT JOIN secuencia_alumnos sa
+                        ON sa.id_secuencia = s.id_secuencia AND sa.id_alumno = :id_alumno_sa
+                    LEFT JOIN progreso_pasos pp
+                        ON pp.id_actividad = s.id_secuencia AND pp.id_usuario = :id_alumno_pp
+                    LEFT JOIN logros_alumnos la
+                        ON la.id_actividad = s.id_secuencia AND la.id_usuario = :id_alumno_la
+                    WHERE s.es_global = 1
+                    OR s.id_alumno = :id_alumno_dir
+                    OR sa.id_alumno IS NOT NULL
+                    ORDER BY s.fecha_creacion DESC, s.id_secuencia DESC
+                ");
+                $stmtTareasAlumno->execute([
+                    ':id_alumno_sa'  => $idAlumnoModal,
+                    ':id_alumno_pp'  => $idAlumnoModal,
+                    ':id_alumno_la'  => $idAlumnoModal,
+                    ':id_alumno_dir' => $idAlumnoModal,
+                ]);
+                $tareasAlumno = $stmtTareasAlumno->fetchAll(PDO::FETCH_ASSOC);
+
+                $totalTareas = count($tareasAlumno);
+                $totalCompletadas = 0;
+                foreach ($tareasAlumno as $t) {
+                    if ((int)($t['completada_progreso'] ?? 0) === 1 || (int)($t['tiene_logro'] ?? 0) === 1) {
+                        $totalCompletadas++;
+                    }
+                }
+                $porcentajeGlobal = $totalTareas > 0 ? (int)round(($totalCompletadas / $totalTareas) * 100) : 0;
+                ?>
+
+                <!-- Bloque superior fijo: título, botón cerrar y resumen global -->
+                <div class="modal-top-fijo">
+                    <div class="modal-header-historial">
+                        <h3 class="modal-titulo-historial">📋 Mis Tareas</h3>
+                        <button type="button" onclick="cerrarModalMisTareas()" class="btn-cerrar-modal-tareas" aria-label="Cerrar">&times;</button>
+                    </div>
+
+                    <?php if ($totalTareas > 0): ?>
+                        <div class="resumen-progreso-tareas">
+                            <div class="resumen-progreso-cabecera">
+                                <span>Completadas: <strong><?= $totalCompletadas ?> de <?= $totalTareas ?></strong></span>
+                                <span class="resumen-progreso-porcentaje"><?= $porcentajeGlobal ?>%</span>
+                            </div>
+                            <div class="resumen-barra-global" aria-hidden="true">
+                                <div class="resumen-barra-global-fill" style="width: <?= $porcentajeGlobal ?>%;"></div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Solo esta zona hace scroll -->
+                <div class="cuerpo-tareas-historial">
+                    <?php if ($totalTareas > 0): ?>
+                        <div class="lista-progreso-tareas">
+                            <?php foreach ($tareasAlumno as $tarea):
+                                $idSec = (int)$tarea['id_secuencia'];
+                                $totalPasos = max(0, (int)$tarea['total_pasos']);
+                                $tieneRegistroProgreso = ($tarea['ultimo_paso_completado'] !== null || $tarea['completada_progreso'] !== null);
+                                $ultimoPaso = max(0, (int)($tarea['ultimo_paso_completado'] ?? 0));
+                                $estaCompleta = ((int)($tarea['completada_progreso'] ?? 0) === 1) || ((int)($tarea['tiene_logro'] ?? 0) === 1);
+
+                                if ($estaCompleta) {
+                                    $estado = 'completada';
+                                    $pasoDestino = 1;
+                                    $porcentaje = 100;
+                                    $textoEstado = 'Completada';
+                                    $textoDetalle = $totalPasos > 0 ? "{$totalPasos}/{$totalPasos} pasos" : 'Finalizada';
+                                    $textoBoton = 'REPASAR';
+                                } elseif ($tieneRegistroProgreso) {
+                                    $estado = 'en_progreso';
+                                    $pasoActualVisible = $totalPasos > 0 ? min($totalPasos, max(1, $ultimoPaso + 1)) : 1;
+                                    $pasoDestino = $pasoActualVisible;
+                                    $porcentaje = $totalPasos > 0 ? min(100, (int)round(($ultimoPaso / $totalPasos) * 100)) : 0;
+                                    $textoEstado = 'En progreso';
+                                    $textoDetalle = $totalPasos > 0
+                                        ? "Te quedaste en el paso {$pasoActualVisible} de {$totalPasos}"
+                                        : 'Empezada';
+                                    $textoBoton = 'CONTINUAR';
+                                } else {
+                                    $estado = 'sin_empezar';
+                                    $pasoDestino = 1;
+                                    $porcentaje = 0;
+                                    $textoEstado = 'Sin empezar';
+                                    $textoDetalle = $totalPasos > 0 ? "0 de {$totalPasos} pasos" : 'Sin empezar';
+                                    $textoBoton = 'EMPEZAR';
+                                }
+                            ?>
+                                <div class="tarea-item-card item-historial-card card-estado-<?= $estado ?>">
+                                    <div class="progreso-tarea-info">
+                                        <div class="progreso-tarea-cabecera">
+                                            <?php if ($estado === 'completada'): ?>
+                                                <span class="icono-estado-tarea estado-completada" aria-hidden="true">✓</span>
+                                            <?php elseif ($estado === 'en_progreso'): ?>
+                                                <span class="icono-estado-tarea estado-en-progreso" aria-hidden="true">▶</span>
+                                            <?php else: ?>
+                                                <span class="icono-estado-tarea estado-sin-empezar" aria-hidden="true">○</span>
+                                            <?php endif; ?>
+
+                                            <h4 class="titulo-tarea-historial"><?= htmlspecialchars($tarea['titulo']) ?></h4>
+
+                                        </div>
+
+                                        <div class="progreso-tarea-meta">
+                                            <span class="badge-estado-tarea badge-<?= $estado ?>"><?= $textoEstado ?></span>
+                                            <small class="detalle-paso-tarea"><?= htmlspecialchars($textoDetalle) ?></small>
+                                            <small class="fecha-tarea-historial">· Creado el: <?= date('d/m/Y', strtotime($tarea['fecha_creacion'])) ?></small>
+                                        </div>
+
+                                        <?php if ($totalPasos > 0): ?>
+                                            <div class="barra-progreso-track" aria-hidden="true">
+                                                <div class="barra-progreso-fill fill-<?= $estado ?>" style="width: <?= $porcentaje ?>%;"></div>
+                                            </div>
                                         <?php endif; ?>
-                                        <h4 class="titulo-tarea-historial"><?= htmlspecialchars($ruta['titulo']) ?></h4>
-                                        <small class="fecha-tarea-historial">Creado el: <?= date('d/m/Y', strtotime($ruta['fecha_creacion'])) ?></small>
                                     </div>
-                                    <a href="<?= base_url('practica/ver-secuencia/' . $ruta['id_secuencia']) ?>" class="btn-empezar-leccion btn-empezar-historial">
-                                        EMPEZAR LECCIÓN
+
+                                    <a href="<?= base_url('practica/ver-secuencia/' . $idSec . '?paso=' . $pasoDestino) ?>"
+                                    class="btn-empezar-leccion btn-empezar-historial btn-estado-<?= $estado ?>">
+                                        <?= $textoBoton ?>
                                     </a>
                                 </div>
                             <?php endforeach; ?>
-                        <?php endif; ?>
-                    </div>
-                    <div class="modal-footer-acciones">
-                        <button type="button" onclick="cerrarModalTareas()" class="btn-cerrar-modal-tareas">Cerrar</button>
-                    </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="medallas-vacio">
+                            <p class="medallas-vacio-texto">Todavía no tienes tareas asignadas.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
-
-            <div id="modal-medallas-popup" class="modal-personalizado-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000;">
-                <div class="modal-personalizado-contenido">
-                    <h3 class="modal-titulo-historial" style="color: var(--color-oro-oscuro); display: flex; align-items: center; gap: 10px;">
-                        🥇 Mis Medallas de Oro Conseguidas
-                    </h3>
-                    
-                    <div class="cuerpo-tareas-historial">
-                        <?php 
-                        $stmtMedallas = $db->prepare("
-                            SELECT s.titulo 
-                            FROM logros_alumnos l 
-                            JOIN secuencias_aprendizaje s ON l.id_actividad = s.id_secuencia 
-                            WHERE l.id_usuario = ?
-                        ");
-                        $stmtMedallas->execute([$_SESSION['user_id']]);
-                        $medallas = $stmtMedallas->fetchAll(PDO::FETCH_ASSOC);
-                        ?>
-
-                        <?php if ($medallas): ?>
-                            <div style="display: flex; flex-direction: column; gap: 12px;">
-                                <?php foreach ($medallas as $m): ?>
-                                    <div class="tarea-item-card item-historial-card" style="border-left: 5px solid var(--color-oro); margin-bottom: 0;">
-                                        <div style="display: flex; align-items: center; gap: 15px;">
-                                            <span style="font-size: 2.2rem; background: var(--color-oro-fondo); padding: 8px; border-radius: 50%; border: 2px solid var(--color-oro);">🥇</span>
-                                            <h4 style="margin: 0; color: var(--texto-principal); font-size: 1.1rem;"><?= htmlspecialchars($m['titulo']) ?></h4>
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <div style="text-align: center; padding: 30px;">
-                                <p style="color: var(--texto-secundario); font-style: italic; font-size: 1.1rem; margin: 0;">¡Todavía no tienes medallas! Completa lecciones de práctica o tareas de tu tutor para ganar la tuya.</p>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="modal-footer-acciones">
-                        <button type="button" onclick="cerrarModalMedallas()" class="btn-cerrar-modal-tareas">Cerrar</button>
-                    </div>
-                </div>
-            </div>
+        </div>
         <!-- Botón flotante y Ventana de Accesibilidad -->
         <button id="btn-accesibilidad" class="btn-flotante-accesibilidad">👁️</button>
         <div id="menu-accesibilidad" class="panel-flotante-opciones">
@@ -334,8 +419,8 @@
                                 <input type="text" id="buscar-alumno-input" placeholder="🔍 Buscar alumno por nombre..." oninput="filtrarYRenderizarAlumnos()">
                             </div>
                             <div class="botones-orden-wrapper">
-                                <button type="button" class="btn-orden-filtro" onclick="cambiarOrdenAlumnos('AZ')">🔤 A-Z</button>
-                                <button type="button" class="btn-orden-filtro" onclick="cambiarOrdenAlumnos('ZA')">🔤 Z-A</button>
+                                <button type="button" class="btn-orden-filtro" onclick="cambiarOrdenAlumnos('AZ')">A-Z</button>
+                                <button type="button" class="btn-orden-filtro" onclick="cambiarOrdenAlumnos('ZA')">Z-A</button>
                             </div>
                         </div>
 
